@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="uz" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b1f3a">
+  <title>GLOBAL WEATHER PRO</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='12' cy='12' r='7' fill='%23ffc94a'/%3E%3Cpath d='M10 26a6 6 0 0 1 1-12 8 8 0 0 1 15 3 4.5 4.5 0 0 1-1 9z' fill='%23dbeafe'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="./sttyle.css">
+</head>
+<body data-sky="cloudy">
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="#today"><span class="logo" aria-hidden="true"></span><span>GLOBAL WEATHER <b>PRO</b></span></a>
+    <div class="search">
+      <input id="searchInput" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggestions" data-ph="searchPh" data-aria="searchPh">
+      <ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+    </div>
+    <div class="controls">
+      <button id="geoBtn" class="btn" type="button" data-title="myLocation">📍</button>
+      <button id="unitTemp" class="btn" type="button" data-title="tempUnit">°C</button>
+      <button id="unitWind" class="btn" type="button" data-title="windUnit">km/h</button>
+      <button id="themeBtn" class="btn" type="button" data-title="theme">🌙</button>
+      <select id="langSel" class="btn" data-aria="language">
+        <option value="uz">O‘z</option><option value="ru">Ру</option><option value="en">En</option>
+      </select>
+      <button id="menuBtn" class="btn menu-btn" type="button" aria-expanded="false" data-title="menu">☰</button>
+    </div>
+  </header>
+
+  <nav id="nav" class="nav">
+    <a href="#today" data-i="navToday"></a>
+    <a href="#hourly" data-i="navHourly"></a>
+    <a href="#planner" data-i="navPlanner"></a>
+    <a href="#week" data-i="navWeek"></a>
+    <a href="#month" data-i="navMonth"></a>
+    <a href="#map" data-i="navMap"></a>
+    <a href="#map" data-layer="wind" data-i="navWindMap"></a>
+    <a href="#map" data-layer="precip" data-i="navRainMap"></a>
+    <a href="#air" data-i="navAir"></a>
+    <a href="#alerts" data-i="navAlerts"></a>
+    <a href="#world" data-i="navWorld"></a>
+    <a href="#compare" data-i="navCompare"></a>
+    <a href="#saved" data-i="navSaved"></a>
+  </nav>
+
+  <div id="offline" class="banner" hidden role="alert" data-i="offline"></div>
+  <div id="status" class="banner" hidden role="alert">
+    <span id="statusText"></span>
+    <button id="retryBtn" class="btn" type="button" data-i="retry"></button>
+  </div>
+  <div id="loader" class="loader" hidden><span></span><em data-i="loading"></em></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <main>
+    <section id="today" class="grid-today">
+      <article class="card hero">
+        <div class="hero-head">
+          <div><h1 id="placeName">—</h1><p id="placeSub" class="muted"></p></div>
+          <button id="favBtn" class="btn fav" type="button" aria-pressed="false" data-title="favorite">☆</button>
+        </div>
+        <p class="clock"><strong id="localTime">--:--</strong><span id="localDate"></span><small id="tzInfo" class="muted"></small><small id="tzDiff" class="tz-diff" hidden></small></p>
+        <p id="bigLabel" class="big-label"></p>
+        <div class="now"><div id="nowIcon" class="now-icon"></div><div id="nowTemp" class="now-temp">—</div></div>
+        <p id="nowText" class="now-text"></p>
+        <p id="nowFeels" class="muted"></p>
+        <p id="nowOutlook" class="muted"></p>
+        <p id="nowSources" class="muted tiny"></p>
+        <p id="consNote" class="muted tiny"></p>
+        <div id="quickDays" class="quick-days"></div>
+        <p class="updated muted"><span id="updatedAt"></span> <button id="refreshBtn" class="link" type="button" data-i="refresh"></button></p>
+      </article>
+      <div id="metrics" class="metrics"></div>
+    </section>
+
+    <section id="hourly" class="card">
+      <h2 data-i="hourlyTitle"></h2>
+      <div id="offsets" class="chips"></div>
+      <div id="picked" class="picked"></div>
+      <div id="strip" class="strip" tabindex="0"></div>
+      <div class="row between"><h3 data-i="chartTitle"></h3><div id="chartRange" class="chips">
+        <button type="button" data-h="24" class="on">24h</button><button type="button" data-h="48">48h</button><button type="button" data-h="168">7d</button></div></div>
+      <p class="legend"><span class="k k1"></span><span data-i="temperature"></span> <span class="k k2"></span><span data-i="feels"></span></p>
+      <div id="tempChart" class="chart"></div>
+      <p class="legend"><span class="k k3"></span><span data-i="rainProb"></span></p>
+      <div id="rainChart" class="chart small"></div>
+    </section>
+
+    <section id="planner" class="card">
+      <h2 data-i="plannerTitle"></h2>
+      <p class="muted" data-i="plannerHint"></p>
+      <div class="planner">
+        <div class="calendar">
+          <div class="row between"><button id="calPrev" class="btn" type="button" data-title="prevMonth">‹</button><strong id="calTitle"></strong><button id="calNext" class="btn" type="button" data-title="nextMonth">›</button></div>
+          <div id="calGrid" class="cal-grid"></div>
+          <p class="cal-key muted"><span class="dot hourly"></span><span data-i="keyHourly"></span> <span class="dot outlook"></span><span data-i="keyOutlook"></span></p>
+        </div>
+        <form id="planForm" class="plan-form">
+          <label><span data-i="date"></span><input id="planDate" type="date" required></label>
+          <label><span data-i="time"></span><input id="planTime" type="time" required value="14:00" step="3600"></label>
+          <label><span data-i="country"></span><select id="selCountry"></select></label>
+          <label><span data-i="region"></span><select id="selRegion" disabled></select></label>
+          <label><span data-i="city"></span><select id="selCity" disabled></select></label>
+          <label><span data-i="cityType"></span><input id="cityText" type="text" autocomplete="off"></label>
+          <p id="regionNote" class="muted"></p>
+          <button class="btn primary" type="submit" data-i="searchBtn"></button>
+        </form>
+      </div>
+      <div id="planChoices" class="chips wrap"></div>
+      <div id="planResult" class="picked" aria-live="polite"></div>
+    </section>
+
+    <section id="week" class="card">
+      <h2 data-i="weekTitle"></h2>
+      <div id="weekCards" class="week"></div>
+      <div id="dayDetail" class="day-detail" hidden></div>
+    </section>
+
+    <section id="month" class="card">
+      <h2 data-i="monthTitle"></h2>
+      <p class="note" data-i="monthNote"></p>
+      <div id="monthBody"></div>
+    </section>
+
+    <section id="map" class="card">
+      <h2 data-i="mapTitle"></h2>
+      <div id="layerBtns" class="chips"></div>
+      <div id="mapEl" class="map"></div>
+      <div class="map-tools">
+        <label id="sliderWrap" hidden><span data-i="mapTime"></span> <input id="mapHour" type="range" min="0" max="24" value="0"> <output id="mapHourOut"></output></label>
+        <div id="mapLegend" class="map-legend"></div>
+        <p id="mapStatus" class="muted"></p>
+      </div>
+    </section>
+
+    <section id="air" class="grid-3">
+      <article class="card"><h2 data-i="airTitle"></h2><div id="airBody"></div></article>
+      <article class="card"><h2 data-i="uvTitle"></h2><div id="uvBody"></div></article>
+      <article class="card"><h2 data-i="sunTitle"></h2><div id="sunBody"></div></article>
+    </section>
+
+    <section id="alerts" class="card"><h2 data-i="alertsTitle"></h2><div id="alertsBody"></div></section>
+
+    <section id="world" class="card"><h2 data-i="worldTitle"></h2><div id="worldBody" class="tiles"></div></section>
+
+    <section id="compare" class="card">
+      <h2 data-i="compareTitle"></h2>
+      <div class="search inline">
+        <input id="cmpInput" type="search" autocomplete="off" data-ph="cmpPh" data-aria="cmpPh">
+        <ul id="cmpSug" class="suggestions" role="listbox" hidden></ul>
+      </div>
+      <button id="cmpCurrent" class="btn" type="button" data-i="addCurrent"></button>
+      <div id="cmpBody" class="table-wrap"></div>
+    </section>
+
+    <section id="saved" class="grid-2">
+      <article class="card"><h2 data-i="favTitle"></h2><div id="favList" class="tiles"></div></article>
+      <article class="card"><div class="row between"><h2 data-i="recentTitle"></h2><button id="clearRecent" class="link" type="button" data-i="clear"></button></div><div id="recentList" class="chips wrap"></div></article>
+    </section>
+  </main>
+
+  <footer>
+    <p data-i="sources"></p>
+    <p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0) ·
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> ·
+      <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> ·
+      <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a> ·
+      <a href="https://countriesnow.space/" target="_blank" rel="noopener">CountriesNow</a> ·
+      <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a> ·
+      <a href="https://www.weather.gov/" target="_blank" rel="noopener">NWS</a></p>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"></script>
+  <script src="./script.js"></script>
+</body>
+</html>
